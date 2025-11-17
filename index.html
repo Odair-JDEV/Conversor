@@ -1,48 +1,192 @@
 <!DOCTYPE html>
-<html>
+<html lang="pt-BR">
 <head>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Conversor HTML</title>
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron&display=swap" rel="stylesheet">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Mapeamento de Rede FTTH/GPON</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css" />
+    
+    <!-- Custom CSS -->
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="container">
-        <h1>Conversor HTML</h1>
-        <div>
-            <h2>Converter para uma única linha com \n</h2>
-            <textarea id="input" placeholder="Cole seu código HTML aqui"></textarea>
-            <button onclick="converterParaUmaLinha()">Converter</button>
-            <button onclick="copiarCodigo('input')">Copiar</button>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-content">
+            <h1>🌐 Sistema de Mapeamento FTTH/GPON</h1>
+            <div class="header-actions">
+                <button id="exportBtn" class="btn btn-secondary">📥 Exportar</button>
+                <button id="importBtn" class="btn btn-secondary">📤 Importar</button>
+            </div>
         </div>
-        <div>
-            <h2>Converter de volta para o formato original</h2>
-            <textarea id="output" placeholder="Resultado"></textarea>
-            <button onclick="converterParaQuebraDeLinhas()">Converter</button>
-            <button onclick="copiarCodigo('output')">Copiar</button>
-        </div>
-        
+    </header>
 
-    <script>
-        /*UPDATE ALL */
-  function converterParaUmaLinha() {
-    var input = document.getElementById("input").value;
-    var output = input.replace(/\n/g, "\\n").replace(/\r/g, "\\n").replace(/"/g, "\\\"").replace(/\t/g, "\\t");
-    document.getElementById("output").value = output;
-}
-    
-    
-        function converterParaQuebraDeLinhas() {
-            var input = document.getElementById("output").value;
-            var output = input.replace(/\\n/g, "\n").replace(/\\"/g, "\"");
-            document.getElementById("input").value = output;
-        }
-    
-        function copiarCodigo(elementId) {
-            var codigo = document.getElementById(elementId);
-            codigo.select();
-            document.execCommand("copy");
-        }
-    </script>
+    <!-- Main Container -->
+    <div class="main-container">
+        <!-- Left Sidebar -->
+        <aside class="sidebar sidebar-left">
+            <div class="sidebar-content">
+                <!-- City Search -->
+                <div class="panel">
+                    <h3>🔍 Buscar Cidade</h3>
+                    <div class="search-box">
+                        <input type="text" id="citySearch" placeholder="Digite o nome da cidade...">
+                        <button id="searchBtn" class="btn btn-primary">Buscar</button>
+                    </div>
+                </div>
+
+                <!-- Tools Panel -->
+                <div class="panel">
+                    <h3>🛠️ Ferramentas</h3>
+                    <div class="tools-grid">
+                        <button class="tool-btn" data-tool="central" title="Central Óptica (Origem da Fibra)">
+                            <span class="tool-icon">🏢</span>
+                            <span class="tool-label">Central Óptica</span>
+                        </button>
+                        <button class="tool-btn" data-tool="ceo" title="Caixa de Emenda (Caixa de Fusão)">
+                            <span class="tool-icon">📦</span>
+                            <span class="tool-label">Caixa Emenda</span>
+                        </button>
+                        <button class="tool-btn" data-tool="deriv" title="Caixa Terminação de Derivação">
+                            <span class="tool-icon">🔶</span>
+                            <span class="tool-label">CTO Derivação</span>
+                        </button>
+                        <button class="tool-btn" data-tool="cto" title="Caixa Terminação Óptica">
+                            <span class="tool-icon">🟢</span>
+                            <span class="tool-label">CTO Comum</span>
+                        </button>
+                        <button class="tool-btn" data-tool="pto" title="PTO (Ponto Terminal Óptico)">
+                            <span class="tool-icon">🏠</span>
+                            <span class="tool-label">PTO</span>
+                        </button>
+                        <button class="tool-btn" data-tool="cable" title="Desenhar Cabo">
+                            <span class="tool-icon">➖</span>
+                            <span class="tool-label">Cabo</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Filters Panel -->
+                <div class="panel">
+                    <h3>🎯 Filtros</h3>
+                    <div class="filter-group">
+                        <label>Central Óptica (POP)</label>
+                        <select id="filterPOP" class="filter-select">
+                            <option value="">Todas</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Placa</label>
+                        <select id="filterPlaca" class="filter-select">
+                            <option value="">Todas</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>PON</label>
+                        <select id="filterPON" class="filter-select">
+                            <option value="">Todas</option>
+                        </select>
+                    </div>
+                    <div class="filter-actions">
+                        <button id="applyFilter" class="btn btn-primary">Aplicar Filtro</button>
+                        <button id="clearFilter" class="btn btn-secondary">Limpar</button>
+                    </div>
+                </div>
+
+                <!-- View Mode -->
+                <div class="panel">
+                    <h3>👁️ Modo de Visualização</h3>
+                    <div class="view-mode-toggle">
+                        <button id="modeNormal" class="btn btn-mode active">Modo Normal (Preto)</button>
+                        <button id="modeRoute" class="btn btn-mode">Ver Rota (Colorido)</button>
+                    </div>
+                </div>
+
+                <!-- OTDR Panel -->
+                <div class="panel">
+                    <h3>📡 OTDR - Localizar Rompimento</h3>
+                    <div class="otdr-form">
+                        <div class="form-group">
+                            <label>Central Óptica</label>
+                            <select id="otdrPOP" class="form-control">
+                                <option value="">Selecione...</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Placa</label>
+                            <input type="text" id="otdrPlaca" class="form-control" placeholder="Ex: 2">
+                        </div>
+                        <div class="form-group">
+                            <label>PON</label>
+                            <input type="text" id="otdrPON" class="form-control" placeholder="Ex: 3">
+                        </div>
+                        <div class="form-group">
+                            <label>Distância OTDR (metros)</label>
+                            <input type="number" id="otdrDistance" class="form-control" placeholder="Ex: 300">
+                        </div>
+                        <button id="calculateOTDR" class="btn btn-primary btn-block">🔍 Calcular Rompimento</button>
+                    </div>
+                </div>
+
+                <!-- Elements List -->
+                <div class="panel">
+                    <h3>📋 Elementos</h3>
+                    <div id="elementsList" class="elements-list"></div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Map Container -->
+        <div class="map-wrapper">
+            <div id="map"></div>
+            <div class="map-controls">
+                <button id="saveProject" class="btn btn-success">💾 Salvar Projeto</button>
+                <button id="loadProject" class="btn btn-info">📂 Carregar Projeto</button>
+            </div>
+        </div>
+
+        <!-- Right Sidebar (Details Panel) -->
+        <aside class="sidebar sidebar-right" id="detailsPanel">
+            <div class="sidebar-content">
+                <div class="panel">
+                    <div class="panel-header">
+                        <h3 id="detailsTitle">Detalhes</h3>
+                        <button id="closeDetails" class="btn-close">✕</button>
+                    </div>
+                    <div id="detailsContent" class="details-content">
+                        <p class="text-muted">Selecione um elemento no mapa para ver os detalhes</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Modal for Element Creation/Edit -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">Adicionar Elemento</h2>
+                <button id="closeModal" class="btn-close">✕</button>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <!-- Dynamic content will be inserted here -->
+            </div>
+            <div class="modal-footer">
+                <button id="cancelModal" class="btn btn-secondary">Cancelar</button>
+                <button id="saveModal" class="btn btn-primary">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js"></script>
+    <script src="app.js"></script>
 </body>
 </html>
